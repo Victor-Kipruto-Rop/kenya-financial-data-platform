@@ -1,0 +1,10 @@
+version: 2
+
+sources:
+  - name: bronze
+    schema: bronze
+    tables:
+      - name: transactions
+        description: Original ingested synthetic transaction records
+      - name: rejected_transactions
+        description: Records rejected during ingestion

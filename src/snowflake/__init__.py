@@ -1,0 +1,2 @@
+"""Optional Snowflake integration."""
+

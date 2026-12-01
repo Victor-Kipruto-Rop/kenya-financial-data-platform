@@ -1,0 +1,12 @@
+name: kenya-financial-data-platform
+prefect-version: ">=3.0"
+
+deployments:
+  - name: financial-daily-initial-load
+    entrypoint: orchestration/flows/pipeline.py:financial_full_initial_load
+    parameters:
+      count: 1000
+      seed: 42
+    schedules:
+      - cron: "0 2 * * *"
+        timezone: "Africa/Nairobi"

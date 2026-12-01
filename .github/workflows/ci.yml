@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -e ".[quality]" faker pyarrow pytest pytest-cov
+      - run: python -m compileall -q src scripts dashboards
+      - run: python -m pytest --cov=src --cov-report=term-missing
+      - run: python scripts/run_pipeline.py --count 100 --formats csv jsonl parquet
+      - run: python scripts/check_warehouse.py
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install --upgrade pip ruff pip-audit
+      - run: ruff check src scripts dashboards tests
+      - run: python -m compileall -q src scripts dashboards
+      - run: pip-audit -r requirements.txt
+
+  dbt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install --upgrade pip -e ".[transformation]"
+      - run: python scripts/run_pipeline.py --count 100 --formats csv
+      - working-directory: transformations/dbt_project
+        run: dbt run --profiles-dir . --target dev
+      - working-directory: transformations/dbt_project
+        run: dbt test --profiles-dir . --target dev
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t kenya-financial-data-platform:${{ github.sha }} .
+      - run: docker compose -f compose.yaml config

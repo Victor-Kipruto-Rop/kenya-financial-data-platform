@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kenya-financial-data-platform"
+version = "0.1.0"
+description = "Local synthetic financial data engineering platform"
+requires-python = ">=3.11"
+dependencies = [
+  "duckdb>=1.4",
+  "pandas>=2.2",
+  "pyarrow>=18",
+  "faker>=30",
+  "python-dotenv>=1.0",
+  "pytest>=8",
+  "pytest-cov>=6",
+]
+
+[project.optional-dependencies]
+analytics = ["streamlit>=1.40"]
+orchestration = ["prefect>=3.0"]
+transformation = ["dbt-core>=1.9", "dbt-duckdb>=1.9"]
+quality = ["pandera>=0.20"]
+cloud = ["snowflake-connector-python>=3.12", "dbt-snowflake>=1.9"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+pythonpath = ["."]
+

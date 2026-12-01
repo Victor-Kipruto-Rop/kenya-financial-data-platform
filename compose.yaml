@@ -1,0 +1,116 @@
+services:
+  pipeline:
+    build: .
+    command: ["sh", "-c", "python scripts/run_pipeline.py --count 1000 --formats csv jsonl parquet && tail -f /dev/null"]
+    environment:
+      PROJECT_ROOT: /app
+      DUCKDB_PATH: /app/warehouse/database/financial.duckdb
+      DATA_RAW_DIR: /app/data/raw
+      DATA_PROCESSED_DIR: /app/data/processed
+      DATA_REJECTED_DIR: /app/data/rejected
+    volumes:
+      - warehouse-data:/app/warehouse/database
+      - platform-data:/app/data
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1G
+    healthcheck:
+      test: ["CMD", "python", "scripts/check_warehouse.py"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  dashboard:
+    build: .
+    command: python -m streamlit run dashboards/app.py --server.address=0.0.0.0
+    environment:
+      PROJECT_ROOT: /app
+      DUCKDB_PATH: /app/warehouse/database/financial.duckdb
+    volumes:
+      - warehouse-data:/app/warehouse/database
+    ports:
+      - "8501:8501"
+    depends_on:
+      pipeline:
+        condition: service_healthy
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "0.75"
+          memory: 768M
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health').read()\""]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  metabase-postgres:
+    image: postgres:16-alpine
+    profiles: ["analytics"]
+    environment:
+      POSTGRES_DB: metabase
+      POSTGRES_USER: metabase
+      POSTGRES_PASSWORD: metabase_local_only
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - metabase-postgres-data:/var/lib/postgresql/data
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 512M
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U metabase -d metabase"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+
+  metabase:
+    image: metabase/metabase:v0.55.1
+    profiles: ["analytics"]
+    environment:
+      MB_DB_TYPE: postgres
+      MB_DB_DBNAME: metabase
+      MB_DB_PORT: 5432
+      MB_DB_USER: metabase
+      MB_DB_PASS: metabase_local_only
+      MB_DB_HOST: metabase-postgres
+    ports:
+      - "3001:3000"
+    depends_on:
+      metabase-postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1G
+
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    profiles: ["observability"]
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "9090:9090"
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 512M
+
+volumes:
+  warehouse-data:
+  platform-data:
+  metabase-postgres-data:
+  prometheus-data:

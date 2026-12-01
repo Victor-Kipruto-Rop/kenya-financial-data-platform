@@ -1,0 +1,7 @@
+financial_platform:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: ../../warehouse/database/financial.duckdb
+      threads: 4

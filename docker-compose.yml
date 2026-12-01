@@ -1,0 +1,25 @@
+services:
+  platform:
+    build: .
+    environment:
+      PROJECT_ROOT: /app
+      DUCKDB_PATH: warehouse/database/financial.duckdb
+    volumes:
+      - financial-data:/app/data
+      - financial-warehouse:/app/warehouse/database
+
+  dashboard:
+    build: .
+    command: streamlit run dashboards/app.py --server.address 0.0.0.0 --server.port 8501
+    ports:
+      - "8501:8501"
+    environment:
+      PROJECT_ROOT: /app
+      DUCKDB_PATH: warehouse/database/financial.duckdb
+    volumes:
+      - financial-data:/app/data
+      - financial-warehouse:/app/warehouse/database
+
+volumes:
+  financial-data:
+  financial-warehouse:

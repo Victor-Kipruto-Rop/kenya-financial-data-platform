@@ -1,0 +1,27 @@
+version: 2
+
+models:
+  - name: stg_transactions
+    columns:
+      - name: transaction_id
+        tests:
+          - not_null
+      - name: amount
+        tests:
+          - not_null
+  - name: int_transactions
+    columns:
+      - name: transaction_id
+        tests:
+          - not_null
+      - name: validation_status
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['valid', 'invalid']
+  - name: fact_transactions
+    columns:
+      - name: transaction_id
+        tests:
+          - unique
+          - not_null

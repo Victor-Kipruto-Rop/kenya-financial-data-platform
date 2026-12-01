@@ -1,0 +1,8 @@
+duckdb>=1.4
+pandas>=2.2
+pyarrow>=18
+faker>=30
+python-dotenv>=1.0
+pytest>=8
+pytest-cov>=6
+

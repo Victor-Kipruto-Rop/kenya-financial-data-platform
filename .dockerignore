@@ -1,0 +1,10 @@
+.git
+.venv
+.pytest_cache
+.coverage
+**/__pycache__
+*.duckdb
+*.duckdb.wal
+data/raw/*
+data/processed/*
+data/rejected/*

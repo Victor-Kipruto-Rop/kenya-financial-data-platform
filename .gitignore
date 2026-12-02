@@ -1,4 +1,6 @@
 .env
+.env.*
+!.env.example
 .venv/
 __pycache__/
 *.py[cod]
@@ -7,6 +9,7 @@ __pycache__/
 htmlcov/
 *.duckdb
 *.duckdb.wal
+*.duckdb.lock
 data/raw/*
 data/processed/*
 data/rejected/*

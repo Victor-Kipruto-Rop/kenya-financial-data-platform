@@ -1,0 +1,10 @@
+# Defect Register
+
+| ID | Requirement | Severity | Description | Reproduction | Impact | Proposed fix | Status |
+|---|---|---|---|---|---|---|---|
+| DEF-001 | ORC-004 | High | Prefect server/schedule/retry recovery are not end-to-end verified. | Run plain pipeline and inspect server-backed deployments. | Failures may lack durable operational control. | Deploy and test a Prefect API/work pool; inject failures and verify retries. | Open |
+| DEF-002 | DEP-003 | Medium | DuckDB concurrency is safe only when clients cooperate with the advisory lock. | Run direct DuckDB/dbt clients outside platform lock helpers. | An uncoordinated client can still collide with a writer. | Use `Warehouse.connect()` and `scripts/run_locked.py`; consider an external single-writer service. | Partially mitigated; open |
+| DEF-003 | SEC-002 | Medium | Metabase password is required through environment configuration; rotation/secrets-manager integration is still operator-managed. | Inspect Compose interpolation and analytics startup. | Misconfigured credentials prevent analytics startup; env values are visible to privileged container operators. | Use deployment secret store and rotate credentials. | Resolved for source default; follow-up open |
+| DEF-004 | BAK-001 | Medium | Local backup/restore is implemented, but scheduling, off-host storage, encryption at rest and RPO/RTO remain absent. | `scripts/warehouse_backup.py backup/restore`. | Disaster recovery depends on manual operator execution and external backup protection. | Schedule encrypted off-host backups and test recovery objectives. | Partially mitigated; open |
+| DEF-005 | BI-001 | Medium | Required Metabase dashboard set is not configured/exported. | Inspect repository and Metabase instance. | Analytics requirements cannot be accepted as evidence. | Configure and export dashboards; compare values to SQL. | Open |
+| DEF-006 | FIN-002 | Medium | Dedicated reversal, rounding-boundary and large/small amount tests are incomplete. | Search tests for reversal and decimal boundaries. | Financial edge cases may regress unnoticed. | Add independent reference cases and boundary tests. | Open |

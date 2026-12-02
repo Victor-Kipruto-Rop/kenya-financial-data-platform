@@ -1,0 +1,7 @@
+Docker compose config: PASS
+Docker image build: PASS
+Pipeline and dashboard containers: RUNNING
+Pipeline container: HEALTHY
+Dashboard container: HEALTHY
+Dashboard health: /_stcore/health returned ok
+Container restart: PASS

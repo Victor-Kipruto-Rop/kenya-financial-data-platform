@@ -1,15 +1,15 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+import math
+from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
-from typing import Iterable
 from uuid import uuid4
 
 from src.warehouse.database import Warehouse
 
 
-def _metric(value: float) -> Decimal:
+def _metric(value: float | Decimal) -> Decimal:
     return Decimal(str(value)).quantize(Decimal("0.000001"))
 
 
@@ -26,10 +26,19 @@ def record_quality_check(
     boundary: str = "ingestion",
     details: str = "",
 ) -> dict:
+    if not dataset_name.strip() or not check_name.strip() or not dimension.strip():
+        raise ValueError("dataset_name, check_name and dimension must not be empty")
+    if records_evaluated < 0:
+        raise ValueError("records_evaluated must be zero or greater")
+    if records_failed < 0 or records_failed > records_evaluated:
+        raise ValueError("records_failed must be between zero and records_evaluated")
+    if not math.isfinite(threshold) or not 0 <= threshold <= 1:
+        raise ValueError("threshold must be between zero and one")
+
     actual = 1.0 - (records_failed / records_evaluated) if records_evaluated else 0.0
     passed = actual >= threshold
     quality_run_id = str(uuid4())
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
     warehouse = Warehouse(db_path)
     warehouse.initialize()
     with warehouse.connect() as connection:

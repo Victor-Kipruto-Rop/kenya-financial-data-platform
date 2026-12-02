@@ -1,0 +1,8 @@
+Local recovery verification:
+- Backup performs DuckDB CHECKPOINT under the database lock.
+- Snapshot is copied to a same-directory temporary file, validated read-only, set to mode 0600, fsynced, then atomically renamed.
+- Restore validates the source and atomically copies it to a separate destination under sorted source/destination locks.
+- Round-trip test verified the restored marker/data state, while the original database retained post-backup writes.
+- Missing source, corrupt source, same-source/destination and CLI paths are tested.
+
+No scheduled or off-host backup, encryption-at-rest beyond filesystem permissions, RPO or RTO is established.

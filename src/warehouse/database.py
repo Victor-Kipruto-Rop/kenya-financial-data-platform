@@ -1,11 +1,25 @@
+import fcntl
+from collections.abc import Iterator
 from contextlib import contextmanager
-from pathlib import Path
-from typing import Iterator
 from hashlib import sha256
+from pathlib import Path
 
 import duckdb
 
 from src.common.config import DUCKDB_PATH
+
+
+@contextmanager
+def warehouse_access_lock(db_path: Path | str) -> Iterator[None]:
+    """Serialize cooperating local clients that access the same DuckDB file."""
+    lock_path = Path(f"{Path(db_path).resolve()}.lock")
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    with lock_path.open("a+b") as lock_file:
+        fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
 
 
 class Warehouse:
@@ -15,11 +29,12 @@ class Warehouse:
 
     @contextmanager
     def connect(self) -> Iterator[duckdb.DuckDBPyConnection]:
-        connection = duckdb.connect(str(self.db_path))
-        try:
-            yield connection
-        finally:
-            connection.close()
+        with warehouse_access_lock(self.db_path):
+            connection = duckdb.connect(str(self.db_path))
+            try:
+                yield connection
+            finally:
+                connection.close()
 
     def initialize(self) -> None:
         sql_path = Path(__file__).parents[2] / "warehouse" / "sql" / "init.sql"

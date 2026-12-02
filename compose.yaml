@@ -4,10 +4,14 @@ services:
     command: ["sh", "-c", "python scripts/run_pipeline.py --count 1000 --formats csv jsonl parquet && tail -f /dev/null"]
     environment:
       PROJECT_ROOT: /app
+      APPLICATION_ENV: ${APPLICATION_ENV:-local}
+      WAREHOUSE_BACKEND: ${WAREHOUSE_BACKEND:-duckdb}
       DUCKDB_PATH: /app/warehouse/database/financial.duckdb
       DATA_RAW_DIR: /app/data/raw
       DATA_PROCESSED_DIR: /app/data/processed
       DATA_REJECTED_DIR: /app/data/rejected
+      PIPELINE_LOG_LEVEL: ${PIPELINE_LOG_LEVEL:-INFO}
+      FAKER_SEED: ${FAKER_SEED:-42}
     volumes:
       - warehouse-data:/app/warehouse/database
       - platform-data:/app/data
@@ -28,11 +32,15 @@ services:
     command: python -m streamlit run dashboards/app.py --server.address=0.0.0.0
     environment:
       PROJECT_ROOT: /app
+      APPLICATION_ENV: ${APPLICATION_ENV:-local}
+      WAREHOUSE_BACKEND: ${WAREHOUSE_BACKEND:-duckdb}
       DUCKDB_PATH: /app/warehouse/database/financial.duckdb
+      PIPELINE_LOG_LEVEL: ${PIPELINE_LOG_LEVEL:-INFO}
+      FAKER_SEED: ${FAKER_SEED:-42}
     volumes:
       - warehouse-data:/app/warehouse/database
     ports:
-      - "8501:8501"
+      - "127.0.0.1:8501:8501"
     depends_on:
       pipeline:
         condition: service_healthy
@@ -54,7 +62,7 @@ services:
     environment:
       POSTGRES_DB: metabase
       POSTGRES_USER: metabase
-      POSTGRES_PASSWORD: metabase_local_only
+      POSTGRES_PASSWORD: ${METABASE_DB_PASSWORD:-}
       PGDATA: /var/lib/postgresql/data/pgdata
     volumes:
       - metabase-postgres-data:/var/lib/postgresql/data
@@ -78,10 +86,10 @@ services:
       MB_DB_DBNAME: metabase
       MB_DB_PORT: 5432
       MB_DB_USER: metabase
-      MB_DB_PASS: metabase_local_only
+      MB_DB_PASS: ${METABASE_DB_PASSWORD:-}
       MB_DB_HOST: metabase-postgres
     ports:
-      - "3001:3000"
+      - "127.0.0.1:3001:3000"
     depends_on:
       metabase-postgres:
         condition: service_healthy
@@ -101,7 +109,7 @@ services:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus-data:/prometheus
     ports:
-      - "9090:9090"
+      - "127.0.0.1:9090:9090"
     restart: unless-stopped
     deploy:
       resources:

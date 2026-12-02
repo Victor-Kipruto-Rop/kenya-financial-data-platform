@@ -88,6 +88,32 @@ CREATE TABLE IF NOT EXISTS operations.pipeline_runs (
     error_message VARCHAR
 );
 
+CREATE TABLE IF NOT EXISTS audit.reconciliation_exceptions (
+    exception_id VARCHAR PRIMARY KEY,
+    reconciliation_run_id VARCHAR,
+    exception_type VARCHAR,
+    status VARCHAR,
+    severity VARCHAR,
+    source_a_id VARCHAR,
+    source_b_id VARCHAR,
+    assigned_to VARCHAR,
+    resolution_notes VARCHAR,
+    detected_at TIMESTAMP,
+    resolved_at TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS metadata.data_lineage (
+    lineage_id VARCHAR PRIMARY KEY,
+    pipeline_run_id VARCHAR,
+    source_dataset VARCHAR,
+    source_record_id VARCHAR,
+    bronze_record_id VARCHAR,
+    silver_record_id VARCHAR,
+    gold_record_id VARCHAR,
+    schema_version VARCHAR,
+    recorded_at TIMESTAMP
+);
+
 CREATE TABLE IF NOT EXISTS bronze.transactions (
     transaction_id VARCHAR PRIMARY KEY,
     transaction_type VARCHAR,
@@ -115,6 +141,7 @@ CREATE TABLE IF NOT EXISTS bronze.rejected_transactions (
 
 CREATE TABLE IF NOT EXISTS bronze.ingestion_runs (
     run_id VARCHAR PRIMARY KEY,
+    pipeline_run_id VARCHAR,
     source_filename VARCHAR,
     source_format VARCHAR,
     rows_discovered BIGINT,

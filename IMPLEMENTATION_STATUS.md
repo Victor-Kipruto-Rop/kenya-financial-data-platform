@@ -2,17 +2,44 @@
 
 Last updated: 2026-12-02
 
-| Phase | Status | Verified functionality | Evidence | Outstanding work |
-|---|---|---|---|---|
-| 0 Audit | Complete | Repository, runtime, dependencies, warehouse, dbt, Docker and Snowflake state recorded | `SYSTEM_AUDIT.md` | Preserve with future changes |
-| 1 Foundation | Complete locally | Virtual environment, Make interface, doctor command, structured package, environment template, CI and tests | 23 pytest tests pass | None |
-| 2 Warehouse | Complete locally | Medallion schemas, audit/metadata schemas, migration history and warehouse checker | 308 bronze/fact rows; 117 daily summaries | None |
-| 3 Ingestion | Complete locally | Synthetic CSV/JSON/JSONL/Parquet generation, independent JSON/CSV/Parquet reconciliation inputs, checksums and rejection storage | 4-format pipeline executed; idempotency tests pass | Authorized API integration remains an external contract |
-| 4 Quality and dbt | Complete locally | Pandera adapter, quality result history, Bronze/Silver/Gold validation and dbt models/tests | 23 pytest tests pass; dbt 5 models and 6 tests pass | None |
-| 5 Reconciliation | Complete locally | Exact reference, time window, amount/currency mismatches, ambiguous outcomes and independent file CLI | 5 reconciliation tests pass; independent source CLI verified | Authorized API integration remains an external contract |
-| 6 Orchestration | Deployment configured | Direct pipeline, Prefect tasks/flow, daily deployment schedule and run metadata | Local pipeline and pytest pass | Prefect server deployment is external |
-| 7 Snowflake | Implemented; live loading blocked | Credential-gated adapter and merge SQL | Configuration and SQL tests pass | Live test requires approved credentials/private key |
-| 8 Analytics | Runtime verified locally | Streamlit, Metabase/PostgreSQL and Prometheus Compose profiles | Streamlit HTTP 200; Metabase HTTP 200; Prometheus HTTP 200 | External Metabase data-source configuration is manual |
-| 9 Production engineering | Runtime verified locally | Dockerfile, Compose configuration, Makefile, benchmark test and doctor command | Pipeline/dashboard/Metabase/PostgreSQL/Prometheus services running; HTTP health probes pass | Live cloud deployment and GitHub remote publication require external configuration |
-| 10 Final acceptance | Integration tested locally | Local pipeline, tests, dbt, reconciliation, quality, Docker and analytics stack | 24 pytest tests pass; dbt 5 models/6 tests pass; benchmarks and HTTP probes pass | No live cloud or production deployment claim |
+## Completed
 
+- Batched, reproducible synthetic transaction generation.
+- Streaming CSV, JSON, JSONL and Parquet output.
+- Unique run directories and generation manifests.
+- SHA-256 file checksums.
+- Customer, merchant and reversal datasets linked to canonical transactions.
+- CLI for generation, validation, profiles and run history.
+- Clean, realistic and anomaly generation profiles.
+- Independent validation reports.
+- Existing ingestion, warehouse, dbt, reconciliation and analytics interfaces preserved.
+- Complete ecosystem datasets: customers, merchants, canonical transactions, bank postings, merchant payments, reversals, settlements and reconciliation exceptions.
+- Independent ecosystem validation and linked-record tests.
+- Explicit Gold quality gate that blocks publication when invalid Silver rows exist.
+- Pipeline and ingestion run IDs can be propagated into ingestion audit records.
+- Source-specific reconciliation references, reversal mismatch classification and ambiguity evidence.
+- Reconciliation exception lifecycle and data-lineage warehouse structures.
+- Corrupted/malformed ingestion inputs are marked failed and raised explicitly.
+- Parquet ingestion streams bounded Arrow record batches instead of loading the complete Parquet table before splitting.
+- Accepted, rejected and duplicate ingestion records are processed with batch-oriented SQL execution.
+
+## Verification
+
+- Generator and performance tests pass.
+- 1,000-record clean CLI run generated and passed standalone validation.
+- 1,000-record complete ecosystem CLI run produced all eight linked datasets and passed standalone validation.
+- 2026-12-02 final full pytest suite: passed.
+- 2026-12-02 post-ingestion-refactor full pytest suite: passed, 114 tests.
+- 2026-12-02 focused quality, ingestion, reconciliation, validation and end-to-end suite: 26 tests passed.
+- 2026-12-02 isolated 1,000-row pipeline: completed; 963 valid facts, 105 rejected records, 174 daily summaries.
+- Independent SQL verification: Gold fact rows and Bronze transaction rows both 963; 3 file ingestion runs shared 1 pipeline run ID.
+- Performance tests were included in the full pytest suite and cover 10k, 100k and 1m generation rows.
+- A million-record routine test is available and passed in the existing performance suite.
+- A complete disk-backed million-record run was executed and passed standalone generation and validation. Actual duration was 648.401 seconds and peak resident memory was approximately 875 MiB.
+- Million-record ingestion into DuckDB was attempted but stopped after 39 minutes because the current row-at-a-time ingestion path did not complete within the resource bound.
+- A 100k Parquet ingestion benchmark completed after the batch-oriented refactor in 328.49 seconds, with 95,907 ingested, 3,658 rejected and 435 duplicates; million-row end-to-end ingestion remains not verified.
+
+## Outstanding
+
+- Live Snowflake credentials and live cloud acceptance remain external dependencies.
+- Bank, merchant-payment, settlement and exception dataset APIs may be expanded for future runs.

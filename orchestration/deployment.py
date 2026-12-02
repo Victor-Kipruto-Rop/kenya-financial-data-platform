@@ -1,6 +1,6 @@
 """Create a Prefect deployment with a daily schedule when Prefect is available."""
 
-from pathlib import Path
+from src.common.config import FAKER_SEED
 
 
 def main() -> None:
@@ -14,7 +14,7 @@ def main() -> None:
     deployment = RunnerDeployment.from_flow(
         flow=financial_full_initial_load,
         name="financial-daily-initial-load",
-        parameters={"count": 1000, "seed": 42},
+        parameters={"count": 1000, "seed": FAKER_SEED},
         cron="0 2 * * *",
         timezone="Africa/Nairobi",
     )

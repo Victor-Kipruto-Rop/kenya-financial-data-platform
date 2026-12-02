@@ -1,3 +1,5 @@
+import pytest
+
 from src.validation.rules import validate_record
 
 
@@ -29,3 +31,23 @@ def test_bad_timestamp_fails():
     record = valid_record()
     record["transaction_timestamp"] = "not-a-time"
     assert not validate_record(record)[0]
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "expected_failure"),
+    [
+        ("amount", "1.001", "amount must use at most two decimal places"),
+        ("fee", "0.001", "fee must use at most two decimal places"),
+        ("currency", "US1", "invalid currency"),
+    ],
+)
+def test_financial_precision_and_currency_format_are_enforced(
+    field, value, expected_failure
+):
+    record = valid_record()
+    record[field] = value
+
+    valid, failures = validate_record(record)
+
+    assert not valid
+    assert expected_failure in failures

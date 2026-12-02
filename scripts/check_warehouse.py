@@ -9,13 +9,17 @@ if str(PROJECT_ROOT) not in sys.path:
 import duckdb
 
 from src.common.config import DUCKDB_PATH
+from src.warehouse.database import warehouse_access_lock
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--db-path", default=str(DUCKDB_PATH))
     args = parser.parse_args()
-    with duckdb.connect(args.db_path, read_only=True) as connection:
+    with (
+        warehouse_access_lock(args.db_path),
+        duckdb.connect(args.db_path, read_only=True) as connection,
+    ):
         for table in (
             "bronze.transactions",
             "bronze.rejected_transactions",

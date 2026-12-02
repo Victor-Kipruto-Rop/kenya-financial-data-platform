@@ -1,0 +1,4 @@
+Source warehouse copied to /tmp/financial-backup.duckdb.
+Restore copy created at /tmp/financial-restore/financial-restored.duckdb.
+Read-only validation: bronze 1507, gold 1507, quality 13.
+No active development database was overwritten.

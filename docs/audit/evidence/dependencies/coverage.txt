@@ -1,0 +1,11 @@
+# Coverage evidence
+
+Command: `.venv/bin/pytest --cov=src --cov-report=term-missing --cov-fail-under=100 -q`
+
+Tests: 114 collected; all passed (0 failures).
+
+Overall source statement coverage: 100% (1,346 covered statements, 0 missed statements, 1,346 total). This is statement coverage, not branch coverage.
+
+The run covers configuration validation, quality scorecards, CLI, generator engine, ingestion formats, same-batch duplicate handling and failure handling, orchestration imports, reconciliation and exception lifecycle, Snowflake adapter branches, financial validation, warehouse migrations, transformations, currency-separated analytics and reporting.
+
+The test run emits dependency/runtime warnings from Pandera and Prefect. Prefect also logs a shutdown-time `ValueError` after the test process closes its console; pytest exits successfully. This does not affect the coverage result but remains an environment/test-harness warning.

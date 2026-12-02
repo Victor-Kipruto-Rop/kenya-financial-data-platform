@@ -1,0 +1,24 @@
+import os
+
+for name in (
+    "PROJECT_ROOT",
+    "DUCKDB_PATH",
+    "DATA_RAW_DIR",
+    "DATA_PROCESSED_DIR",
+    "DATA_REJECTED_DIR",
+    "PIPELINE_LOG_LEVEL",
+    "FAKER_SEED",
+    "WAREHOUSE_BACKEND",
+    "PREFECT_API_URL",
+    "SNOWFLAKE_ACCOUNT",
+    "SNOWFLAKE_USER",
+    "SNOWFLAKE_AUTHENTICATOR",
+    "SNOWFLAKE_PRIVATE_KEY_PATH",
+    "SNOWFLAKE_ROLE",
+    "SNOWFLAKE_WAREHOUSE",
+    "SNOWFLAKE_DATABASE",
+    "SNOWFLAKE_SCHEMA",
+):
+    os.environ.pop(name, None)
+
+os.environ["APPLICATION_ENV"] = "test"

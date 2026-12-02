@@ -723,17 +723,22 @@ Configure the required local settings.
 Example:
 
 ```dotenv
-APPLICATION_ENV=development
-LOG_LEVEL=INFO
-
+PROJECT_ROOT=.
+APPLICATION_ENV=local
 WAREHOUSE_BACKEND=duckdb
-
-DATA_ROOT=data
-
-DUCKDB_PATH=warehouse/database/financial_warehouse.duckdb
+DUCKDB_PATH=warehouse/database/financial.duckdb
+DATA_RAW_DIR=data/raw
+DATA_PROCESSED_DIR=data/processed
+DATA_REJECTED_DIR=data/rejected
+PIPELINE_LOG_LEVEL=INFO
+FAKER_SEED=42
+PREFECT_API_URL=
+METABASE_DB_PASSWORD=
 ```
 
-Snowflake configuration should be supplied separately when cloud access is enabled.
+The variables above match `.env.example`. `PIPELINE_LOG_LEVEL` accepts `DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL`. Relative storage paths resolve under `PROJECT_ROOT`. The end-to-end pipeline currently supports DuckDB; Snowflake is configured separately for its loader.
+
+When using the optional analytics profile, inject `METABASE_DB_PASSWORD` from a secret store. The blank example value is not a usable password. Snowflake JWT settings are optional; if enabled, supply all connection fields and an absolute path to a mounted private-key file. Never store the private key or production secrets in `.env.example`.
 
 Never commit `.env` or credentials to GitHub.
 
@@ -742,6 +747,16 @@ Never commit `.env` or credentials to GitHub.
 ```bash
 make verify
 ```
+
+Generate a data quality scorecard from the current DuckDB warehouse:
+
+```bash
+make quality-scorecard
+# Optional scope and JSON output:
+.venv/bin/python scripts/quality_scorecard.py --dataset transactions.csv --output reports/quality.json
+```
+
+Only dimensions with recorded checks are scored; unmeasured dimensions remain unavailable. Synthetic-data accuracy proxies do not establish the accuracy of real financial records.
 
 This command should verify the configured development environment and required dependencies.
 
@@ -941,11 +956,12 @@ Expected Snowflake configuration:
 ```dotenv
 SNOWFLAKE_ACCOUNT=
 SNOWFLAKE_USER=
-SNOWFLAKE_AUTHENTICATOR=
+SNOWFLAKE_AUTHENTICATOR=SNOWFLAKE_JWT
+SNOWFLAKE_PRIVATE_KEY_PATH=
 SNOWFLAKE_ROLE=
 SNOWFLAKE_WAREHOUSE=
 SNOWFLAKE_DATABASE=
-SNOWFLAKE_SCHEMA=
+SNOWFLAKE_SCHEMA=ANALYTICS
 ```
 
 The implementation should support:

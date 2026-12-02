@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 from src.snowflake.config import SnowflakeConfig
@@ -76,13 +77,15 @@ def connect():
             "Snowflake is not configured; set account, user, role, warehouse, database, "
             "and private key path"
         )
+    key_path = Path(config.private_key_path)
+    if not key_path.is_file():
+        raise FileNotFoundError(f"Snowflake private key not found: {key_path}")
+    if not os.access(key_path, os.R_OK):
+        raise PermissionError(f"Snowflake private key is not readable: {key_path}")
     try:
         import snowflake.connector
     except ImportError as exc:
         raise RuntimeError("Install the cloud extra: pip install -e '.[cloud]'") from exc
-    key_path = Path(config.private_key_path)
-    if not key_path.exists():
-        raise FileNotFoundError(f"Snowflake private key not found: {key_path}")
     return snowflake.connector.connect(
         account=config.account,
         user=config.user,

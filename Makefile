@@ -1,7 +1,13 @@
-.PHONY: help setup verify test lint format generate ingest transform pipeline warehouse-check reconcile doctor docs docker-build docker-up docker-down clean dbt-run dbt-test benchmark
+.PHONY: help setup verify test lint format generate ingest transform pipeline warehouse-check reconcile doctor quality-scorecard docs docker-build docker-up docker-down clean dbt-run dbt-test benchmark backup
+
+COUNT ?= 1000
+SEED ?= 42
+BATCH ?= 50000
+FORMAT ?= parquet
+BACKUP_PATH ?= warehouse/backups/financial-$(shell date +%Y%m%d-%H%M%S).duckdb
 
 help:
-	@echo "setup verify test lint format generate ingest transform pipeline warehouse-check reconcile doctor dbt-run dbt-test benchmark docs docker-build docker-up docker-down clean"
+	@echo "setup verify test lint format generate ingest transform pipeline warehouse-check reconcile doctor quality-scorecard dbt-run dbt-test benchmark docs docker-build docker-up docker-down clean"
 
 setup:
 	python3 -m venv .venv && .venv/bin/python -m pip install -e .
@@ -39,14 +45,20 @@ reconcile:
 doctor:
 	.venv/bin/python scripts/doctor.py
 
+quality-scorecard:
+	.venv/bin/python scripts/quality_scorecard.py
+
 dbt-run:
-	cd transformations/dbt_project && ../../.venv/bin/dbt run --profiles-dir . --target dev
+	.venv/bin/python scripts/run_locked.py --cwd transformations/dbt_project -- ../../.venv/bin/dbt run --profiles-dir . --target dev
 
 dbt-test:
-	cd transformations/dbt_project && ../../.venv/bin/dbt test --profiles-dir . --target dev
+	.venv/bin/python scripts/run_locked.py --cwd transformations/dbt_project -- ../../.venv/bin/dbt test --profiles-dir . --target dev
 
 benchmark:
 	.venv/bin/python -m pytest -q tests/test_performance.py
+
+backup:
+	.venv/bin/python scripts/warehouse_backup.py backup --backup-path $(BACKUP_PATH)
 
 docs:
 	@find docs -type f -maxdepth 3 -print | sort
@@ -62,3 +74,6 @@ docker-down:
 
 clean:
 	rm -rf .pytest_cache .coverage htmlcov
+
+generate-data:
+	.venv/bin/python -m src.generators.cli generate --records $(COUNT) --seed $(SEED) --batch-size $(BATCH) --format $(FORMAT)

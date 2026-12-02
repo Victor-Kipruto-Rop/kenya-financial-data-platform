@@ -1,0 +1,9 @@
+Warehouse concurrency safeguards:
+- Thread contention test: PASS.
+- Separate-process contention test: PASS.
+- `scripts/run_locked.py` exit-code and working-directory tests: PASS.
+- `scripts/check_warehouse.py` takes the same cooperative lock.
+- `make dbt-run`: 5/5 models pass under the lock.
+- `make dbt-test`: 6/6 tests pass under the lock.
+
+Direct clients that do not use the advisory lock can still contend with DuckDB writers.

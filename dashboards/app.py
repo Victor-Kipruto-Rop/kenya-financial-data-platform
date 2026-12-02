@@ -1,12 +1,12 @@
-from pathlib import Path
 import sys
+from pathlib import Path
 
-import pandas as pd
 import streamlit as st
 
 PROJECT_ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
+from src.warehouse.analytics import financial_summary_by_currency
 from src.warehouse.database import Warehouse
 
 st.set_page_config(page_title="Financial Data Platform", layout="wide")
@@ -17,12 +17,6 @@ warehouse = Warehouse()
 warehouse.initialize()
 
 with warehouse.connect() as connection:
-    summary = connection.execute(
-        """SELECT COUNT(*) transactions,
-                  COALESCE(SUM(amount), 0) transaction_value,
-                  COALESCE(SUM(fee), 0) fees
-           FROM gold.fact_transactions"""
-    ).fetchdf()
     status = connection.execute(
         """SELECT transaction_status, COUNT(*) transaction_count
            FROM gold.fact_transactions GROUP BY 1 ORDER BY 2 DESC"""
@@ -49,10 +43,17 @@ with warehouse.connect() as connection:
            ORDER BY evaluated_at DESC LIMIT 100"""
     ).fetchdf()
 
-columns = st.columns(3)
-columns[0].metric("Transactions", f"{int(summary.iloc[0]['transactions']):,}")
-columns[1].metric("Transaction value (KES)", f"{float(summary.iloc[0]['transaction_value']):,.2f}")
-columns[2].metric("Fees (KES)", f"{float(summary.iloc[0]['fees']):,.2f}")
+for (
+    currency,
+    transaction_count,
+    transaction_value,
+    fees,
+) in financial_summary_by_currency():
+    st.subheader(f"{currency} totals")
+    columns = st.columns(3)
+    columns[0].metric("Transactions", f"{transaction_count:,}")
+    columns[1].metric(f"Transaction value ({currency})", f"{transaction_value:,.2f}")
+    columns[2].metric(f"Fees ({currency})", f"{fees:,.2f}")
 
 if not status.empty:
     st.subheader("Transaction status")

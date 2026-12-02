@@ -1,7 +1,11 @@
 from pathlib import Path
 
-from src.warehouse.database import Warehouse
 from src.validation.quality import record_quality_check
+from src.warehouse.database import Warehouse
+
+
+class QualityGateError(RuntimeError):
+    """Raised before Gold publication when Silver validity is below 100 percent."""
 
 
 def refresh_silver(db_path: Path | str) -> int:
@@ -43,7 +47,16 @@ def refresh_silver(db_path: Path | str) -> int:
 
 def refresh_gold(db_path: Path | str) -> dict[str, int]:
     warehouse = Warehouse(db_path)
-    refresh_silver(db_path)
+    silver_count = refresh_silver(db_path)
+    with warehouse.connect() as connection:
+        invalid_count = connection.execute(
+            "SELECT COUNT(*) FROM silver.transactions WHERE validation_status='invalid'"
+        ).fetchone()[0]
+    if invalid_count:
+        raise QualityGateError(
+            f"Quality gate failed: {invalid_count} of {silver_count} Silver "
+            "transactions are invalid; Gold publication was blocked"
+        )
     with warehouse.connect() as connection:
         connection.execute("DELETE FROM gold.fact_transactions")
         connection.execute(

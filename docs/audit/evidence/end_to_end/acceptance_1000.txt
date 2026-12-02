@@ -1,0 +1,6 @@
+Seed: 424242
+Formats: csv, json, jsonl, parquet
+CSV: discovered 1000, ingested 953, rejected 46, duplicate 1
+JSON/JSONL/Parquet: each discovered 1000, ingested 0, rejected 46, duplicate 954
+Gold: 953 fact_transactions, 168 daily_summaries
+All source files remained under /tmp/kenya-audit-acceptance/raw and processed copies were written.

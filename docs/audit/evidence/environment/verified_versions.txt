@@ -1,0 +1,18 @@
+OS: Linux Rop 7.0.0-44-generic, x86_64
+Python: 3.14.4
+Virtual environment: /home/kipruto/Desktop/projects/financial-data-engineering/.venv
+DuckDB: 2.0.1
+Pandas: 3.1.2
+PyArrow: 26.0.1
+Pandera: 0.36.0
+Faker: 40.63.0
+Prefect: 3.9.6
+dbt-core: 1.12.7
+dbt-duckdb: 1.11.1
+pytest: 9.2.0
+Ruff: 0.17.6
+Docker: 29.10.1
+Docker Compose: v5.8.1
+Memory: 12GiB
+Disk: 233GiB, 181GiB used, 40GiB avail
+Snowflake: package and credentials unavailable

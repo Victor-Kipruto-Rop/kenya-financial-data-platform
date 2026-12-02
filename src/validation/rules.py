@@ -3,7 +3,6 @@ from __future__ import annotations
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 
-
 VALID_STATUSES = {"completed", "failed", "reversed", "pending"}
 
 
@@ -18,6 +17,8 @@ def validate_record(record: dict) -> tuple[bool, list[str]]:
         amount_decimal = Decimal(str(amount))
         if amount_decimal <= 0:
             failures.append("amount must be positive")
+        if amount_decimal.as_tuple().exponent < -2:
+            failures.append("amount must use at most two decimal places")
     except (InvalidOperation, TypeError, ValueError):
         failures.append("invalid amount")
 
@@ -26,11 +27,16 @@ def validate_record(record: dict) -> tuple[bool, list[str]]:
         fee_decimal = Decimal(str(fee))
         if fee_decimal < 0:
             failures.append("fee must not be negative")
+        if fee_decimal.as_tuple().exponent < -2:
+            failures.append("fee must use at most two decimal places")
     except (InvalidOperation, TypeError, ValueError):
         failures.append("invalid fee")
 
-    if not record.get("currency"):
+    currency = str(record.get("currency") or "").strip().upper()
+    if not currency:
         failures.append("missing currency")
+    elif len(currency) != 3 or not currency.isalpha():
+        failures.append("invalid currency")
 
     status = str(record.get("transaction_status") or "").lower()
     if status not in VALID_STATUSES:
@@ -41,7 +47,7 @@ def validate_record(record: dict) -> tuple[bool, list[str]]:
         if isinstance(timestamp, datetime):
             datetime_value = timestamp
         else:
-            datetime_value = datetime.fromisoformat(str(timestamp).replace("Z", "+00:00"))
+            datetime_value = datetime.fromisoformat(str(timestamp))
         if datetime_value.year < 1900:
             failures.append("invalid timestamp")
     except (TypeError, ValueError):

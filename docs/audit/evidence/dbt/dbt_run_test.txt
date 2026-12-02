@@ -1,0 +1,5 @@
+dbt debug: PASS
+dbt parse: PASS
+dbt compile: PASS
+dbt run: PASS, 5/5 models
+dbt test: PASS, 6/6 tests

@@ -1,3 +1,5 @@
+import pytest
+
 from src.snowflake.config import SnowflakeConfig
 from src.snowflake.loader import (
     SnowflakeNotConfiguredError,
@@ -35,3 +37,43 @@ def test_snowflake_connect_fails_clearly_when_unconfigured(monkeypatch):
         assert False, "connect should fail without credentials"
     except SnowflakeNotConfiguredError:
         pass
+
+
+def test_snowflake_authenticator_and_schema_use_safe_defaults(monkeypatch):
+    monkeypatch.setenv("SNOWFLAKE_AUTHENTICATOR", "")
+    monkeypatch.setenv("SNOWFLAKE_SCHEMA", "")
+
+    config = SnowflakeConfig.from_environment()
+
+    assert config.authenticator == "SNOWFLAKE_JWT"
+    assert config.schema == "ANALYTICS"
+
+
+def test_snowflake_config_requires_absolute_key_path():
+    config = SnowflakeConfig(
+        account="acct",
+        user="user",
+        authenticator="SNOWFLAKE_JWT",
+        private_key_path="key.pem",
+        role="role",
+        warehouse="warehouse",
+        database="database",
+        schema="ANALYTICS",
+    )
+    assert not config.is_complete()
+
+
+def test_snowflake_connect_rejects_unreadable_key(monkeypatch, tmp_path):
+    key_path = tmp_path / "key.pem"
+    key_path.touch()
+    monkeypatch.setenv("SNOWFLAKE_ACCOUNT", "acct")
+    monkeypatch.setenv("SNOWFLAKE_USER", "user")
+    monkeypatch.setenv("SNOWFLAKE_AUTHENTICATOR", "SNOWFLAKE_JWT")
+    monkeypatch.setenv("SNOWFLAKE_PRIVATE_KEY_PATH", str(key_path))
+    monkeypatch.setenv("SNOWFLAKE_ROLE", "role")
+    monkeypatch.setenv("SNOWFLAKE_WAREHOUSE", "warehouse")
+    monkeypatch.setenv("SNOWFLAKE_DATABASE", "database")
+    monkeypatch.setattr("src.snowflake.loader.os.access", lambda *_: False)
+
+    with pytest.raises(PermissionError, match="not readable"):
+        connect()

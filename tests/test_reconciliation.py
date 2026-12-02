@@ -1,7 +1,7 @@
-from decimal import Decimal
 import json
 import subprocess
 import sys
+from decimal import Decimal
 
 from src.reconciliation.engine import ReconciliationEngine
 from src.warehouse.database import Warehouse
@@ -9,18 +9,22 @@ from src.warehouse.database import Warehouse
 
 def test_reconciliation_exact_match(tmp_path):
     db_path = tmp_path / "reconciliation.duckdb"
-    source_a = [{
-        "transaction_id": "TX-1",
-        "amount": Decimal("100.00"),
-        "currency": "KES",
-        "transaction_timestamp": "2025-01-01T10:00:00",
-    }]
-    source_b = [{
-        "transaction_id": "TX-1",
-        "amount": Decimal("100.00"),
-        "currency": "KES",
-        "transaction_timestamp": "2025-01-01T10:01:00",
-    }]
+    source_a = [
+        {
+            "transaction_id": "TX-1",
+            "amount": Decimal("100.00"),
+            "currency": "KES",
+            "transaction_timestamp": "2025-01-01T10:00:00",
+        }
+    ]
+    source_b = [
+        {
+            "transaction_id": "TX-1",
+            "amount": Decimal("100.00"),
+            "currency": "KES",
+            "transaction_timestamp": "2025-01-01T10:01:00",
+        }
+    ]
     report = ReconciliationEngine(db_path).reconcile(source_a, source_b)
 
     assert report["counts"]["matched"] == 1
@@ -41,6 +45,32 @@ def test_reconciliation_amount_mismatch(tmp_path):
     assert report["counts"]["amount_mismatch"] == 1
 
 
+def test_reconciliation_source_specific_reference_and_reversal(tmp_path):
+    db_path = tmp_path / "reconciliation.duckdb"
+    source_a = [
+        {
+            "transaction_id": "TX-REV",
+            "original_transaction_reference": "TXF-EXT-1",
+            "amount": "100.00",
+            "currency": "KES",
+            "transaction_status": "completed",
+        }
+    ]
+    source_b = [
+        {
+            "transaction_id": "BANK-ROW",
+            "bank_reference": "TXF-EXT-1",
+            "amount": "100.00",
+            "currency": "KES",
+            "transaction_status": "reversed",
+        }
+    ]
+
+    report = ReconciliationEngine(db_path).reconcile(source_a, source_b)
+
+    assert report["counts"]["reversal_mismatch"] == 1
+
+
 def test_reconciliation_ambiguous_reference(tmp_path):
     db_path = tmp_path / "reconciliation.duckdb"
     source_a = [{"transaction_id": "TX-3", "amount": "100", "currency": "KES"}]
@@ -57,18 +87,22 @@ def test_reconciliation_ambiguous_reference(tmp_path):
 
 def test_reconciliation_time_window(tmp_path):
     db_path = tmp_path / "reconciliation.duckdb"
-    source_a = [{
-        "transaction_id": "A",
-        "amount": "50",
-        "currency": "KES",
-        "transaction_timestamp": "2025-01-01T12:00:00",
-    }]
-    source_b = [{
-        "transaction_id": "B",
-        "amount": "50",
-        "currency": "KES",
-        "transaction_timestamp": "2025-01-01T12:02:00",
-    }]
+    source_a = [
+        {
+            "transaction_id": "A",
+            "amount": "50",
+            "currency": "KES",
+            "transaction_timestamp": "2025-01-01T12:00:00",
+        }
+    ]
+    source_b = [
+        {
+            "transaction_id": "B",
+            "amount": "50",
+            "currency": "KES",
+            "transaction_timestamp": "2025-01-01T12:02:00",
+        }
+    ]
 
     report = ReconciliationEngine(db_path).reconcile(
         source_a,
@@ -82,14 +116,18 @@ def test_reconciliation_time_window(tmp_path):
 def test_reconciliation_cli_accepts_independent_json(tmp_path):
     db_path = tmp_path / "reconciliation.duckdb"
     source_b = tmp_path / "independent.json"
-    source_b.write_text(json.dumps([
-        {
-            "transaction_id": "TX-CLI",
-            "amount": 25.00,
-            "currency": "KES",
-            "transaction_timestamp": "2025-01-01T12:00:00",
-        }
-    ]))
+    source_b.write_text(
+        json.dumps(
+            [
+                {
+                    "transaction_id": "TX-CLI",
+                    "amount": 25.00,
+                    "currency": "KES",
+                    "transaction_timestamp": "2025-01-01T12:00:00",
+                }
+            ]
+        )
+    )
     warehouse = Warehouse(db_path)
     warehouse.initialize()
     with warehouse.connect() as connection:
